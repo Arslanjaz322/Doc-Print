@@ -79,11 +79,8 @@
 /* header */
 #app .topbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 14px; }
 #app .brand { display: flex; align-items: center; gap: 10px; margin-right: 6px; min-width: 0; }
-#app .brand-mark {
-  width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: none;
-  background: var(--gradient-primary); color: var(--primary-foreground); box-shadow: var(--shadow-primary);
-}
-#app .brand-mark svg { width: 20px; height: 20px; }
+#app .brand-mark { width: 44px; height: 44px; border-radius: 50%; display: block; flex: none; box-shadow: 0 2px 8px rgba(0, 90, 50, .25); }
+#app .brand-mark img { width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; }
 #app .brand h1 { font-size: 16px; font-weight: 700; margin: 0; letter-spacing: -.01em; white-space: nowrap; }
 #app .brand p { margin: 0; font-size: 11.5px; color: var(--muted-foreground); letter-spacing: .04em; }
 #app .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--accent); border: 1px solid var(--glass-edge); }
@@ -294,3 +291,6 @@
 }
 
 #app .seg button.on, #app .seg button.on:hover { background: var(--gradient-primary); color: var(--primary-foreground); box-shadow: var(--shadow-primary); }
+
+/* Set CNIC: photo column boxes get a slightly different tint so they read as "photo" slots */
+#app .cell.ph.ed:not(:has(img)) { background: rgba(14, 165, 120, .08); }

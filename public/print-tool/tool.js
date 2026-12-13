@@ -4,7 +4,7 @@ if(window.__printToolReady)return;window.__printToolReady=true;
 const $=s=>document.querySelector(s),PX=3.7795;
 const PAPER={'4x6':[101.6,152.4],'5x7':[127,177.8],A4:[210,297],Letter:[215.9,279.4],Legal:[215.9,355.6]};
 const DEF={cnic:[5,2],photo:[1,1],setcnic:[5,2]};
-let S={mode:'cnic',rows:5,cols:2,gap:4,outline:true,rotate:true,filter:'none',name:false,paper:'A4',cw:200,ch:200,quality:'Plain',pq:'High',margin:'',align:'c',scL:.2,scR:2,scT:1,scB:.2,bless:false,books:{cnic:{pages:[[]],pg:0},photo:{pages:[[]],pg:0},setcnic:{pages:[[]],pg:0}},orient:'p',colour:'colour',sel:-1};
+let S={mode:'cnic',rows:5,cols:2,gap:4,outline:true,rotate:true,filter:'none',name:false,paper:'A4',cw:200,ch:200,quality:'Plain',pq:'High',margin:'',align:'c',scL:.2,scR:.2,scT:1,scB:.2,photoCol:true,phW:39,phH:47,bless:false,books:{cnic:{pages:[[]],pg:0},photo:{pages:[[]],pg:0},setcnic:{pages:[[]],pg:0}},orient:'p',colour:'colour',sel:-1};
 let U=[],R=[],clip=null,lastUp=null,tgt=0,RC=new Map(),Z=1;const PR={mode:'cur',txt:''};
 const MN={cnic:'CNIC A4',photo:'A4',setcnic:'Set CNIC'},BLS=()=>S.bless&&S.mode!=='setcnic';
 Object.defineProperty(S,'pages',{get(){return S.books[S.mode].pages},set(v){S.books[S.mode].pages=v}});
@@ -30,12 +30,17 @@ const nextEmpty=i=>{for(let j=i+1;j<count();j++)if(!S.slots[j])return j;for(let 
 function geom(pw,ph){
  if(S.mode==='setcnic'){
   const I=25.4,W0=85.6,H0=54,g=S.gap,L=S.scL*I,R=S.scR*I,T=S.scT*I,B=S.scB*I,c=Math.max(1,S.cols),r=Math.max(1,S.rows);
-  const aw=pw-L-R-(c-1)*g,ah=ph-T-B-(r-1)*g;
-  const w=Math.min(W0,aw/c,ah/r*W0/H0),h=w*H0/W0,o=[];
+  const pc=!!S.photoCol,pW=pc?Math.max(10,+S.phW||39):0,pH=pc?Math.max(10,+S.phH||47):0;
+  /* every row = [card × c] + [photo box]; row height is the taller of card and photo, both centred in it */
+  const aw=pw-L-R-(c-1)*g-(pc?g+pW:0),ah=ph-T-B-(r-1)*g;
+  let w=Math.min(W0,aw/c,ah/r*W0/H0),h=w*H0/W0,o=[];
+  if(pc&&pH>ah/r+.01)w=0;
   S._fit=[c,r];S._sz=w>=10?[w,h]:null;
   if(!(w>=10))return o;
-  const tw=c*w+(c-1)*g,x0=S.align==='l'?L:S.align==='r'?pw-R-tw:L+(pw-L-R-tw)/2;
-  for(let y=0;y<r;y++)for(let x=0;x<c;x++)o.push({x:x0+x*(w+g),y:T+y*(h+g),w,h});
+  const rh=Math.max(h,pH),tw=c*w+(c-1)*g+(pc?g+pW:0),x0=S.align==='l'?L:S.align==='r'?pw-R-tw:L+(pw-L-R-tw)/2;
+  for(let y=0;y<r;y++){const ry=T+y*(rh+g);
+   for(let x=0;x<c;x++)o.push({x:x0+x*(w+g),y:ry+(rh-h)/2,w,h});
+   if(pc)o.push({x:x0+c*(w+g),y:ry+(rh-pH)/2,w:pW,h:pH,ph:true})}
   return o}
  const cn=S.mode==='cnic',g=S.gap,m=S.margin===''?null:+S.margin,out=[];
  const BL=S.bless;
@@ -52,7 +57,7 @@ function geom(pw,ph){
 
 /* ---------- sheet ---------- */
 function rot(s,c){
- if(!S.rotate||(c.w>c.h)===(s.w>s.h)||Math.abs(s.w-s.h)<s.w*.05)return s.src;
+ if(c.ph||!S.rotate||(c.w>c.h)===(s.w>s.h)||Math.abs(s.w-s.h)<s.w*.05)return s.src;
  if(RC.has(s.src))return RC.get(s.src)||s.src;
  RC.set(s.src,null);
  loadImg(s.src).then(im=>{const k=newC(im.height,im.width),x=k.getContext('2d');x.translate(k.width/2,k.height/2);x.rotate(Math.PI/2);x.drawImage(im,-im.width/2,-im.height/2);return blobURL(k)}).then(u=>{RC.set(s.src,u);render()});
@@ -62,7 +67,7 @@ function sheet(ed,sl=S.slots){
  sh.className='sheet'+(BLS()?' bl':'');sh.style.width=pw+'mm';sh.style.height=(ed?ph:ph-0.8)+'mm';
  geom(pw,ph).forEach((c,i)=>{
   if(i>=count())return;const s=sl[i];if(!s&&!ed)return;
-  const d=document.createElement('div');d.className='cell'+(ed?' ed':'')+(ed&&S.sel===i?' sel':'');d.dataset.i=i;
+  const d=document.createElement('div');d.className='cell'+(c.ph?' ph':'')+(ed?' ed':'')+(ed&&S.sel===i?' sel':'');d.dataset.i=i;
   Object.assign(d.style,{left:c.x+'mm',top:c.y+'mm',width:c.w+'mm',height:c.h+'mm'});
   if(S.mode==='photo'){d.style.justifyContent='center';d.style.alignItems='center'}
   if(s){
@@ -87,8 +92,8 @@ function render(){
  
  {const sc=S.mode==='setcnic';$('#scPanel').hidden=!sc;$('#rRows').hidden=$('#rCols').hidden=false;$('#rFill').hidden=false;$('#bless').disabled=sc;
   document.querySelectorAll('[data-al]').forEach(b=>b.classList.toggle('on',b.dataset.al===S.align));
-  ['scL','scR','scT','scB'].forEach(k=>$('#'+k).value=S[k])}
- {let t=count()+' photos per page';if(S.mode==='setcnic'){const z=S._sz;t=!z?'No room for these rows/columns — reduce margins, rows or columns':`${count()} photos per page (${S.cols} × ${S.rows}) · card ${(z[0]/25.4).toFixed(2)} × ${(z[1]/25.4).toFixed(2)} in`}$('#ppp').textContent=t}
+  ['scL','scR','scT','scB'].forEach(k=>$('#'+k).value=S[k]);$('#scPh').checked=S.photoCol;$('#phW').value=S.phW;$('#phH').value=S.phH;$('#scPhSize').hidden=!S.photoCol}
+ {let t=count()+' photos per page';if(S.mode==='setcnic'){const z=S._sz;t=!z?'No room for these rows/columns — reduce margins, rows or columns':`${count()} photos per page (${S.cols}${S.photoCol?' + photo':''} × ${S.rows}) · card ${(z[0]/25.4).toFixed(2)} × ${(z[1]/25.4).toFixed(2)} in`+(S.photoCol?` · photo ${(+S.phW).toFixed(1)} × ${(+S.phH).toFixed(1)} mm`:'')}$('#ppp').textContent=t}
  $('#undo').disabled=!U.length;$('#redo').disabled=!R.length;
  $('#paper').value=$('#paper2').value=S.paper;$('#bless').checked=S.bless;$('#mar').disabled=S.bless||S.mode==='setcnic';$('#qual').value=S.quality;$('#pq').value=S.pq;$('#mar').value=S.margin;{const[pw,ph]=dims(),g0=geom(pw,ph),c0=g0[0],L=g0[g0.length-1],over=c0&&(c0.x<0||c0.y<0||L.x+L.w>pw+.01||L.y+L.h>ph+.01);$('#sizeinfo').innerHTML=`Page ${pw.toFixed(1)} × ${ph.toFixed(1)} mm · box ${c0?c0.w.toFixed(1)+' × '+c0.h.toFixed(1)+' mm':''}`+(over?'<br><b style="color:#d33">Boxes do not fit — reduce rows/columns or interval.</b>':'')}$('#oth').hidden=S.paper!=='Other';$('#cw').value=S.cw;$('#ch').value=S.ch;
  $('#orient').value=$('#orient2').value=S.orient;$('#colour').value=S.colour;$('#pgl').textContent=`${S.pg+1} / ${S.pages.length}`;$('#zl').textContent=Math.round(Z*100)+'%';$('#pvT').textContent='Print preview — '+MN[S.mode];
@@ -554,12 +559,14 @@ sel('#outline',t=>S.outline=t.checked);sel('#outline2',t=>S.outline=t.checked);s
 sel('#paper',t=>S.paper=t.value);sel('#paper2',t=>S.paper=t.value);sel('#bless',t=>S.bless=t.checked);sel('#pq',t=>S.pq=t.value);sel('#mar',t=>S.margin=t.value===''?'':Math.max(0,Math.min(50,+t.value||0)));$('#exp').onclick=exportPages;sel('#qual',t=>S.quality=t.value);sel('#orient',t=>S.orient=t.value);sel('#orient2',t=>S.orient=t.value);sel('#colour',t=>S.colour=t.value);
 sel('#cw',t=>S.cw=Math.max(50,+t.value||200));sel('#ch',t=>S.ch=Math.max(50,+t.value||200));
 document.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{if(S.align!==b.dataset.al)mut(()=>S.align=b.dataset.al)});
-['scL','scR','scT','scB'].forEach(k=>sel('#'+k,t=>S[k]=t.value===''&&(k==='scT'||k==='scR')?(k==='scT'?1:2):Math.max(0,Math.min(6,+t.value||0))));
-$('#scReset').onclick=()=>mut(()=>{S.align='c';S.scL=S.scB=.2;S.scR=2;S.scT=1});
+['scL','scR','scT','scB'].forEach(k=>sel('#'+k,t=>S[k]=t.value===''&&(k==='scT'||k==='scR')?(k==='scT'?1:S.photoCol?.2:2):Math.max(0,Math.min(6,+t.value||0))));
+sel('#scPh',t=>{S.photoCol=t.checked;if(t.checked&&S.scR===2)S.scR=.2;else if(!t.checked&&S.scR===.2)S.scR=2});
+sel('#phW',t=>S.phW=Math.max(10,Math.min(150,+t.value||39)));sel('#phH',t=>S.phH=Math.max(10,Math.min(200,+t.value||47)));
+$('#scReset').onclick=()=>mut(()=>{S.align='c';S.scL=S.scB=.2;S.scR=S.photoCol?.2:2;S.scT=1});
 $('#gray').onclick=()=>mut(()=>S.filter=S.filter==='gray'?'none':'gray');
 $('#sepia').onclick=()=>mut(()=>S.filter=S.filter==='sepia'?'none':'sepia');
 $('#reset').onclick=()=>mut(()=>{[S.rows,S.cols]=DEF[S.mode];Object.assign(S,{gap:4,outline:true,rotate:true,filter:'none',name:false})});
-$('#fill').onclick=()=>{const f=S.slots[0]||S.slots.find(Boolean);if(!f)return toast('Upload a photo first');mut(()=>{for(let i=0;i<count();i++)S.slots[i]=f})};
+$('#fill').onclick=()=>{const G=geom(...dims()),pick=k=>{const j=G.findIndex((b,i)=>!!b.ph===k&&S.slots[i]);return j<0?null:S.slots[j]},fc=pick(false),fp=pick(true);if(!fc&&!fp)return toast('Upload a photo first');mut(()=>{G.forEach((b,i)=>{const f=b.ph?fp:fc;if(f)S.slots[i]=f})})};
 $('#clear').onclick=()=>mut(()=>{S.pages=[[]];S.pg=0;S.sel=-1;lastUp=null});
 $('#undo').onclick=undo;$('#redo').onclick=redo;
 const openPd=()=>{$('#pd').hidden=false;paintLpv()};

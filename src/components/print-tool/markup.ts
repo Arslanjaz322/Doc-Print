@@ -22,7 +22,7 @@ const I = {
 export const TOOL_MARKUP = `
 <style id="pst"></style>
 <header class="topbar">
- <div class="brand"><span class="brand-mark">${I.scan}</span><div class="brand-txt"><h1>CNIC &amp; Photo Print</h1><p>Scan · Layout · Print</p></div></div>
+ <div class="brand"><span class="brand-mark"><img src="/logo.png" alt="dhamultan.online — unofficial information site" width="44" height="44"></span><div class="brand-txt"><h1>CNIC &amp; Photo Print</h1><p>Scan · Layout · Print</p></div></div>
  <nav class="seg" aria-label="Layout mode"><button data-m="cnic">CNIC A4</button><button data-m="photo">A4</button><button data-m="setcnic" title="CNIC cards at fixed size; margins in inches decide how many fit">Set CNIC</button></nav>
  <span class="sp"></span>
  <div class="grp"><button id="undo" class="ic" title="Undo (Ctrl+Z)">${I.undo}<span class="lbl">Undo</span></button><button id="redo" class="ic" title="Redo (Ctrl+Y)">${I.redo}<span class="lbl">Redo</span></button></div>
@@ -52,7 +52,13 @@ export const TOOL_MARKUP = `
     <label>Top <input type="number" id="scT" min="0" max="6" step="0.05"></label>
     <label>Bottom <input type="number" id="scB" min="0" max="6" step="0.05"></label>
    </div>
-   <div class="sc">Choose Rows / Columns above. Cards keep the CNIC shape (up to 3.37 × 2.13 in) and shrink automatically to fit the rows, columns and margins.</div>
+   <h3>Photo column</h3>
+   <label class="c"><input type="checkbox" id="scPh"> Add photo column (after the cards)</label>
+   <div class="mg" id="scPhSize">
+    <label>Photo width (mm) <input type="number" id="phW" min="10" max="150" step="0.5"></label>
+    <label>Photo height (mm) <input type="number" id="phH" min="10" max="200" step="0.5"></label>
+   </div>
+   <div class="sc">Choose Rows / Columns above. Cards keep the CNIC shape (up to 3.37 × 2.13 in) and shrink automatically to fit the rows, columns, photo column and margins. Each row holds the cards plus one photo box, vertically centred.</div>
    <div class="bt"><button id="scReset">Reset margins</button></div>
   </section>
   <section class="sec">

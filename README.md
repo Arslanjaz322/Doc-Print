@@ -35,4 +35,4 @@ npm run dev
 - Build command: `npm install && npm run build`
 - Deploy command: `npx wrangler deploy`
 
-The Worker name `cnic-print` must match the project name in Cloudflare so the URL stays `cnic-print.<account>.workers.dev`.
+The Worker name in `wrangler.jsonc` (`doc-print`) must exactly match the Worker/project name in Cloudflare, otherwise Workers Builds fails the deploy and the site (and any custom domain attached to it) stops loading. If you rename the Worker in Cloudflare, change `name` in `wrangler.jsonc` to match.

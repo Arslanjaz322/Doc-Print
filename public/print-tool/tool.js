@@ -3,16 +3,16 @@
 if(window.__printToolReady)return;window.__printToolReady=true;
 const $=s=>document.querySelector(s),PX=3.7795;
 const PAPER={'4x6':[101.6,152.4],'5x7':[127,177.8],A4:[210,297],Letter:[215.9,279.4],Legal:[215.9,355.6]};
-const DEF={cnic:[5,2],photo:[1,1],setcnic:[5,2]};
-let S={mode:'cnic',rows:5,cols:2,gap:4,outline:true,rotate:true,filter:'none',name:false,paper:'A4',cw:200,ch:200,quality:'Plain',pq:'High',margin:'',align:'c',scL:.2,scR:.2,scT:1,scB:.2,photoCol:true,phW:30.48,phH:38.1,phN:1,bless:false,books:{cnic:{pages:[[]],pg:0},photo:{pages:[[]],pg:0},setcnic:{pages:[[]],pg:0}},orient:'p',colour:'colour',sel:-1};
+const DEF={cnic:[5,2],photo:[1,1],setcnic:[5,2],photoprint:[6,5]};
+let S={mode:'cnic',rows:5,cols:2,gap:4,outline:true,rotate:true,filter:'none',name:false,paper:'A4',cw:200,ch:200,quality:'Plain',pq:'High',margin:'',align:'c',scL:.2,scR:.2,scT:1,scB:.2,photoCol:true,phW:39,phH:47,ppW:30.48,ppH:38.1,bless:false,books:{cnic:{pages:[[]],pg:0},photo:{pages:[[]],pg:0},setcnic:{pages:[[]],pg:0},photoprint:{pages:[[]],pg:0}},orient:'p',colour:'colour',sel:-1};
 let U=[],R=[],clip=null,lastUp=null,tgt=0,RC=new Map(),Z=1;const PR={mode:'cur',txt:''};
-const MN={cnic:'CNIC A4',photo:'A4',setcnic:'Set CNIC'},BLS=()=>S.bless&&S.mode!=='setcnic';
+const MN={cnic:'CNIC A4',photo:'A4',setcnic:'Set CNIC',photoprint:'Photo print'},BLS=()=>S.bless&&S.mode!=='setcnic'&&S.mode!=='photoprint';
 Object.defineProperty(S,'pages',{get(){return S.books[S.mode].pages},set(v){S.books[S.mode].pages=v}});
 Object.defineProperty(S,'pg',{get(){return S.books[S.mode].pg},set(v){S.books[S.mode].pg=v}});
 Object.defineProperty(S,'slots',{get(){return S.pages[S.pg]},set(v){S.pages[S.pg]=v}});
 const cpy=b=>({pg:b.pg,pages:b.pages.map(p=>p.slice())});
-const snap=()=>{const{sel,books,...r}=S;return{...r,books:{cnic:cpy(books.cnic),photo:cpy(books.photo),setcnic:cpy(books.setcnic)}}};
-const rest=o=>{const{books,...r}=o;Object.assign(S,r);S.books={cnic:cpy(books.cnic),photo:cpy(books.photo),setcnic:cpy(books.setcnic)}};
+const snap=()=>{const{sel,books,...r}=S;return{...r,books:{cnic:cpy(books.cnic),photo:cpy(books.photo),setcnic:cpy(books.setcnic),photoprint:cpy(books.photoprint)}}};
+const rest=o=>{const{books,...r}=o;Object.assign(S,r);S.books={cnic:cpy(books.cnic),photo:cpy(books.photo),setcnic:cpy(books.setcnic),photoprint:cpy(books.photoprint)}};
 const mut=f=>{U.push(snap());if(U.length>60)U.shift();R=[];f();render()};
 const undo=()=>{if(U.length){R.push(snap());rest(U.pop());render()}};
 const redo=()=>{if(R.length){U.push(snap());rest(R.pop());render()}};
@@ -28,9 +28,15 @@ const nextEmpty=i=>{for(let j=i+1;j<count();j++)if(!S.slots[j])return j;for(let 
 
 /* ---------- geometry ---------- */
 function geom(pw,ph){
+ if(S.mode==='photoprint'){
+  /* fixed passport-size boxes (default 1.2 x 1.5 in), grid centred on the page */
+  const g=S.gap,w=Math.max(10,+S.ppW||30.48),h=Math.max(10,+S.ppH||38.1),c=Math.max(1,S.cols),r=Math.max(1,S.rows),o=[],m=S.margin===''?null:+S.margin;
+  const x0=(pw-(c*w+(c-1)*g))/2,y0=m!=null?m:Math.max(0,Math.min(10,(ph-(r*h+(r-1)*g))/2));
+  for(let y=0;y<r;y++)for(let x=0;x<c;x++)o.push({x:x0+x*(w+g),y:y0+y*(h+g),w,h});
+  return o}
  if(S.mode==='setcnic'){
   const I=25.4,W0=85.6,H0=54,g=S.gap,L=S.scL*I,R=S.scR*I,T=S.scT*I,B=S.scB*I,c=Math.max(1,S.cols),r=Math.max(1,S.rows);
-  const pc=!!S.photoCol,pn=pc?Math.max(1,Math.min(4,+S.phN||1)):0,pW=pc?Math.max(10,+S.phW||30.48):0,pH=pc?Math.max(10,+S.phH||38.1):0,pX=pn*(g+pW);
+  const pc=!!S.photoCol,pW=pc?Math.max(10,+S.phW||39):0,pH=pc?Math.max(10,+S.phH||47):0,pX=pc?g+pW:0;
   /* every row = [card × c] + [photo box]; row height is the taller of card and photo, both centred in it */
   const aw=pw-L-R-(c-1)*g-pX,ah=ph-T-B-(r-1)*g;
   let w=Math.min(W0,aw/c,ah/r*W0/H0),h=w*H0/W0,o=[];
@@ -40,7 +46,7 @@ function geom(pw,ph){
   const rh=Math.max(h,pH),tw=c*w+(c-1)*g+pX,x0=S.align==='l'?L:S.align==='r'?pw-R-tw:L+(pw-L-R-tw)/2;
   for(let y=0;y<r;y++){const ry=T+y*(rh+g);
    for(let x=0;x<c;x++)o.push({x:x0+x*(w+g),y:ry+(rh-h)/2,w,h});
-   for(let k=0;k<pn;k++)o.push({x:x0+c*(w+g)+k*(pW+g),y:ry+(rh-pH)/2,w:pW,h:pH,ph:true})}
+   if(pc)o.push({x:x0+c*(w+g),y:ry+(rh-pH)/2,w:pW,h:pH,ph:true})}
   return o}
  const cn=S.mode==='cnic',g=S.gap,m=S.margin===''?null:+S.margin,out=[];
  const BL=S.bless;
@@ -77,7 +83,7 @@ function sheet(ed,sl=S.slots){
    d.append(im);
    if(S.name){const p=document.createElement('div');p.className='cap';p.textContent=s.name;d.append(p)}
    if(ed)d.insertAdjacentHTML('beforeend',`<div class="tb"><button data-a="crop">Crop</button><button data-a="auto">Auto</button><button data-a="del">✕</button></div><button class="dl-btn${c.w<45?' compact':''}" data-a="dl" title="Download enhanced image" aria-label="Download enhanced image"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>${c.w<45?'':'<span>Download</span>'}</button>`);
-  }else if(c.w<50)d.innerHTML='<div class="up"><button data-a="pick" style="font-size:3mm;padding:1mm 2.5mm;border-width:.3mm;border-radius:1mm">'+(c.ph?'+ Add photo':'+ Upload')+'</button></div>';else d.innerHTML='<div class="up"><div class="cf" data-a="pick"><span>Choose file</span>No file chosen</div><button data-a="pick">Upload a file</button></div>';
+  }else if(c.w<50)d.innerHTML='<div class="up"><button data-a="pick" style="font-size:3mm;padding:1mm 2.5mm;border-width:.3mm;border-radius:1mm">'+'+ Upload'+'</button></div>';else d.innerHTML='<div class="up"><div class="cf" data-a="pick"><span>Choose file</span>No file chosen</div><button data-a="pick">Upload a file</button></div>';
   sh.append(d)});
  return sh}
 const fit=(wrap,pw,box,ph)=>{let k=Math.max(.15,Math.min(.7,(box.clientWidth-34)/(pw*PX)*.6));
@@ -90,10 +96,10 @@ function render(){
  $('#gray').classList.toggle('on',S.filter==='gray');$('#sepia').classList.toggle('on',S.filter==='sepia');
  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
  
- {const sc=S.mode==='setcnic';$('#scPanel').hidden=!sc;$('#rRows').hidden=$('#rCols').hidden=false;$('#rFill').hidden=false;$('#bless').disabled=sc;
+ {const sc=S.mode==='setcnic';$('#scPanel').hidden=!sc;$('#rRows').hidden=$('#rCols').hidden=false;$('#rFill').hidden=false;$('#bless').disabled=sc||S.mode==='photoprint';$('#ppPanel').hidden=S.mode!=='photoprint';$('#ppW').value=+(S.ppW/25.4).toFixed(2);$('#ppH').value=+(S.ppH/25.4).toFixed(2);
   document.querySelectorAll('[data-al]').forEach(b=>b.classList.toggle('on',b.dataset.al===S.align));
-  ['scL','scR','scT','scB'].forEach(k=>$('#'+k).value=S[k]);$('#scPh').checked=S.photoCol;$('#phW').value=S.phW;$('#phH').value=S.phH;$('#phN').value=S.phN;$('#scPhSize').hidden=!S.photoCol}
- {let t=count()+' photos per page';if(S.mode==='setcnic'){const z=S._sz;t=!z?'No room for these rows/columns — reduce margins, rows or columns':`${count()} photos per page (${S.cols}${S.photoCol?' + '+S.phN+' photo':''} × ${S.rows}) · card ${(z[0]/25.4).toFixed(2)} × ${(z[1]/25.4).toFixed(2)} in`+(S.photoCol?` · ${S.phN} photo${S.phN>1?'s':''} ${(+S.phW/25.4).toFixed(2)} × ${(+S.phH/25.4).toFixed(2)} in`:'')}$('#ppp').textContent=t}
+  ['scL','scR','scT','scB'].forEach(k=>$('#'+k).value=S[k]);$('#scPh').checked=S.photoCol;$('#phW').value=S.phW;$('#phH').value=S.phH;$('#scPhSize').hidden=!S.photoCol}
+ {let t=count()+' photos per page';if(S.mode==='setcnic'){const z=S._sz;t=!z?'No room for these rows/columns — reduce margins, rows or columns':`${count()} photos per page (${S.cols}${S.photoCol?' + photo':''} × ${S.rows}) · card ${(z[0]/25.4).toFixed(2)} × ${(z[1]/25.4).toFixed(2)} in`+(S.photoCol?` · photo ${(+S.phW).toFixed(1)} × ${(+S.phH).toFixed(1)} mm`:'')}$('#ppp').textContent=t}
  $('#undo').disabled=!U.length;$('#redo').disabled=!R.length;
  $('#paper').value=$('#paper2').value=S.paper;$('#bless').checked=S.bless;$('#mar').disabled=S.bless||S.mode==='setcnic';$('#qual').value=S.quality;$('#pq').value=S.pq;$('#mar').value=S.margin;{const[pw,ph]=dims(),g0=geom(pw,ph),c0=g0[0],L=g0[g0.length-1],over=c0&&(c0.x<0||c0.y<0||L.x+L.w>pw+.01||L.y+L.h>ph+.01);$('#sizeinfo').innerHTML=`Page ${pw.toFixed(1)} × ${ph.toFixed(1)} mm · box ${c0?c0.w.toFixed(1)+' × '+c0.h.toFixed(1)+' mm':''}`+(over?'<br><b style="color:#d33">Boxes do not fit — reduce rows/columns or interval.</b>':'')}$('#oth').hidden=S.paper!=='Other';$('#cw').value=S.cw;$('#ch').value=S.ch;
  $('#orient').value=$('#orient2').value=S.orient;$('#colour').value=S.colour;$('#pgl').textContent=`${S.pg+1} / ${S.pages.length}`;$('#zl').textContent=Math.round(Z*100)+'%';$('#pvT').textContent='Print preview — '+MN[S.mode];
@@ -552,7 +558,7 @@ $('#cApply').onclick=async()=>{
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>mut(()=>{S.mode=b.dataset.m;[S.rows,S.cols]=DEF[S.mode];S.sel=-1}));
 const sel=(id,f)=>$(id).onchange=e=>mut(()=>f(e.target));
 for(let i=1;i<=20;i++)$('#rows').add(new Option(i+' Row',i));
-for(let i=1;i<=4;i++)$('#cols').add(new Option(i+' Col',i));
+for(let i=1;i<=8;i++)$('#cols').add(new Option(i+' Col',i));
 sel('#rows',t=>S.rows=+t.value);
 $('#rowP').onclick=()=>{if(S.rows<20)mut(()=>S.rows++);else toast('Maximum 20 rows')};
 $('#rowM').onclick=()=>{if(S.rows>1)mut(()=>S.rows--)};sel('#cols',t=>S.cols=+t.value);sel('#name',t=>S.name=t.value==='1');
@@ -563,9 +569,10 @@ sel('#cw',t=>S.cw=Math.max(50,+t.value||200));sel('#ch',t=>S.ch=Math.max(50,+t.v
 document.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{if(S.align!==b.dataset.al)mut(()=>S.align=b.dataset.al)});
 ['scL','scR','scT','scB'].forEach(k=>sel('#'+k,t=>S[k]=t.value===''&&(k==='scT'||k==='scR')?(k==='scT'?1:S.photoCol?.2:2):Math.max(0,Math.min(6,+t.value||0))));
 sel('#scPh',t=>{S.photoCol=t.checked;if(t.checked&&S.scR===2)S.scR=.2;else if(!t.checked&&S.scR===.2)S.scR=2});
-sel('#phW',t=>S.phW=Math.max(10,Math.min(150,+t.value||30.48)));sel('#phH',t=>S.phH=Math.max(10,Math.min(200,+t.value||38.1)));sel('#phN',t=>S.phN=Math.max(1,Math.min(4,+t.value||1)));
-$('#phPass').onclick=()=>mut(()=>{S.phW=30.48;S.phH=38.1});
-$('#scReset').onclick=()=>mut(()=>{S.align='c';S.scL=S.scB=.2;S.scR=S.photoCol?.2:2;S.scT=1;S.phW=30.48;S.phH=38.1;S.phN=1});
+sel('#phW',t=>S.phW=Math.max(10,Math.min(150,+t.value||39)));sel('#phH',t=>S.phH=Math.max(10,Math.min(200,+t.value||47)));
+sel('#ppW',t=>S.ppW=Math.max(10,Math.min(150,(+t.value||1.2)*25.4)));sel('#ppH',t=>S.ppH=Math.max(10,Math.min(200,(+t.value||1.5)*25.4)));
+$('#ppPass').onclick=()=>mut(()=>{S.ppW=30.48;S.ppH=38.1});
+$('#scReset').onclick=()=>mut(()=>{S.align='c';S.scL=S.scB=.2;S.scR=S.photoCol?.2:2;S.scT=1});
 $('#gray').onclick=()=>mut(()=>S.filter=S.filter==='gray'?'none':'gray');
 $('#sepia').onclick=()=>mut(()=>S.filter=S.filter==='sepia'?'none':'sepia');
 $('#reset').onclick=()=>mut(()=>{[S.rows,S.cols]=DEF[S.mode];Object.assign(S,{gap:4,outline:true,rotate:true,filter:'none',name:false})});

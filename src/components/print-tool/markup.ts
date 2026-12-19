@@ -23,7 +23,7 @@ export const TOOL_MARKUP = `
 <style id="pst"></style>
 <header class="topbar">
  <div class="brand"><span class="brand-mark"><img src="/logo.png" alt="dhamultan.online — unofficial information site" width="44" height="44"></span><div class="brand-txt"><h1>CNIC &amp; Photo Print</h1><p>Scan · Layout · Print</p></div></div>
- <nav class="seg" aria-label="Layout mode"><button data-m="cnic">CNIC A4</button><button data-m="photo">A4</button><button data-m="setcnic" title="CNIC cards at fixed size; margins in inches decide how many fit">Set CNIC</button></nav>
+ <nav class="seg" aria-label="Layout mode"><button data-m="cnic">CNIC A4</button><button data-m="photo">A4</button><button data-m="setcnic" title="CNIC cards at fixed size; margins in inches decide how many fit">Set CNIC</button><button data-m="photoprint" title="Passport photos 1.2 × 1.5 in, as many as fit on the page">Photo print</button></nav>
  <span class="sp"></span>
  <div class="grp"><button id="undo" class="ic" title="Undo (Ctrl+Z)">${I.undo}<span class="lbl">Undo</span></button><button id="redo" class="ic" title="Redo (Ctrl+Y)">${I.redo}<span class="lbl">Redo</span></button></div>
  <div class="grp zoom"><button id="zo" title="Zoom out">−</button><button id="zl" title="Reset zoom">100%</button><button id="zi" title="Zoom in">+</button></div>
@@ -52,16 +52,23 @@ export const TOOL_MARKUP = `
     <label>Top <input type="number" id="scT" min="0" max="6" step="0.05"></label>
     <label>Bottom <input type="number" id="scB" min="0" max="6" step="0.05"></label>
    </div>
-   <h3>Photo (passport 1.2 × 1.5 in)</h3>
-   <label class="c"><input type="checkbox" id="scPh"> Add photo boxes (after the cards, every row)</label>
+   <h3>Photo column</h3>
+   <label class="c"><input type="checkbox" id="scPh"> Add photo column (after the cards)</label>
    <div class="mg" id="scPhSize">
-    <label>Photos per row <select id="phN"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
     <label>Photo width (mm) <input type="number" id="phW" min="10" max="150" step="0.5"></label>
     <label>Photo height (mm) <input type="number" id="phH" min="10" max="200" step="0.5"></label>
-    <label>&nbsp;<button id="phPass" type="button">Passport 1.2 × 1.5 in</button></label>
    </div>
    <div class="sc">Choose Rows / Columns above. Cards keep the CNIC shape (up to 3.37 × 2.13 in) and shrink automatically to fit the rows, columns, photo column and margins. Each row holds the cards plus one photo box, vertically centred.</div>
    <div class="bt"><button id="scReset">Reset margins</button></div>
+  </section>
+  <section class="sec" id="ppPanel" hidden>
+   <h2>Photo print — size</h2>
+   <div class="mg">
+    <label>Width (in) <input type="number" id="ppW" min="0.4" max="6" step="0.05"></label>
+    <label>Height (in) <input type="number" id="ppH" min="0.4" max="8" step="0.05"></label>
+   </div>
+   <div class="bt"><button id="ppPass" type="button">Passport 1.2 × 1.5 in</button></div>
+   <div class="sc">Every photo is the same fixed size (default passport 1.2 × 1.5 in). Use Rows / Columns and Intervals above to fit more or fewer photos on the page.</div>
   </section>
   <section class="sec">
    <h2>Pages</h2>

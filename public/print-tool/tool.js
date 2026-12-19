@@ -4,9 +4,9 @@ if(window.__printToolReady)return;window.__printToolReady=true;
 const $=s=>document.querySelector(s),PX=3.7795;
 const PAPER={'4x6':[101.6,152.4],'5x7':[127,177.8],A4:[210,297],Letter:[215.9,279.4],Legal:[215.9,355.6]};
 const DEF={cnic:[5,2],photo:[1,1],setcnic:[5,2],photoprint:[6,5]};
-let S={mode:'cnic',rows:5,cols:2,gap:4,outline:true,rotate:true,filter:'none',name:false,quality:'Plain',pq:'High',margin:'',align:'c',scL:.2,scR:.2,scT:1,scB:.2,photoCol:true,phW:39,phH:47,ppW:30.48,ppH:38.1,bless:false,books:{cnic:{pages:[[]],pg:0},photo:{pages:[[]],pg:0},setcnic:{pages:[[]],pg:0},photoprint:{pages:[[]],pg:0}},colour:'colour',sel:-1,pm:{cnic:{paper:'A4',cw:200,ch:200,orient:'p'},photo:{paper:'A4',cw:200,ch:200,orient:'p'},setcnic:{paper:'A4',cw:200,ch:200,orient:'p'},photoprint:{paper:'A4',cw:200,ch:200,orient:'p'}}};
-/* paper size, custom size and orientation are remembered separately for every mode */
-['paper','cw','ch','orient'].forEach(k=>Object.defineProperty(S,k,{get(){return S.pm[S.mode][k]},set(v){S.pm[S.mode][k]=v},enumerable:false}));
+let S={mode:'cnic',gap:4,outline:true,rotate:true,filter:'none',name:false,quality:'Plain',pq:'High',margin:'',align:'c',scL:.2,scR:.2,scT:1,scB:.2,photoCol:true,phW:39,phH:47,ppW:30.48,ppH:38.1,bless:false,books:{cnic:{pages:[[]],pg:0},photo:{pages:[[]],pg:0},setcnic:{pages:[[]],pg:0},photoprint:{pages:[[]],pg:0}},colour:'colour',sel:-1,pm:{cnic:{paper:'A4',cw:200,ch:200,orient:'p',rows:DEF.cnic[0],cols:DEF.cnic[1]},photo:{paper:'A4',cw:200,ch:200,orient:'p',rows:DEF.photo[0],cols:DEF.photo[1]},setcnic:{paper:'A4',cw:200,ch:200,orient:'p',rows:DEF.setcnic[0],cols:DEF.setcnic[1]},photoprint:{paper:'A4',cw:200,ch:200,orient:'p',rows:DEF.photoprint[0],cols:DEF.photoprint[1]}}};
+/* paper size, custom size, orientation, rows and columns are remembered separately for every mode */
+['paper','cw','ch','orient','rows','cols'].forEach(k=>Object.defineProperty(S,k,{get(){return S.pm[S.mode][k]},set(v){S.pm[S.mode][k]=v},enumerable:false}));
 let U=[],R=[],clip=null,lastUp=null,tgt=0,RC=new Map(),Z=1;const PR={mode:'cur',txt:''};
 const MN={cnic:'CNIC A4',photo:'A4',setcnic:'Set CNIC',photoprint:'Photo print'},BLS=()=>S.bless&&S.mode!=='setcnic'&&S.mode!=='photoprint';
 Object.defineProperty(S,'pages',{get(){return S.books[S.mode].pages},set(v){S.books[S.mode].pages=v}});
@@ -89,7 +89,7 @@ function sheet(ed,sl=S.slots){
    d.append(im);
    if(S.name){const p=document.createElement('div');p.className='cap';p.textContent=s.name;d.append(p)}
    if(ed)d.insertAdjacentHTML('beforeend',`<div class="tb"><button data-a="crop">Crop</button><button data-a="auto">Auto</button><button data-a="del">✕</button></div><button class="dl-btn${c.w<45?' compact':''}" data-a="dl" title="Download enhanced image" aria-label="Download enhanced image"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>${c.w<45?'':'<span>Download</span>'}</button>`);
-  }else if(c.w<50)d.innerHTML='<div class="up"><button data-a="pick" style="font-size:3mm;padding:1mm 2.5mm;border-width:.3mm;border-radius:1mm">'+'+ Upload'+'</button></div>';else d.innerHTML='<div class="up"><div class="cf" data-a="pick"><span>Choose file</span>No file chosen</div><button data-a="pick">Upload a file</button></div>';
+  }else if(c.w<50)d.innerHTML='<div class="up"><button data-a="pick" style="font-size:'+(c.w<35?2.2:3)+'mm;padding:'+(c.w<35?.6:1)+'mm '+(c.w<35?1.4:2.5)+'mm;border-width:.3mm;border-radius:1mm">'+'+ Upload'+'</button></div>';else d.innerHTML='<div class="up"><div class="cf" data-a="pick"><span>Choose file</span>No file chosen</div><button data-a="pick">Upload a file</button></div>';
   sh.append(d)});
  return sh}
 const fit=(wrap,pw,box,ph)=>{let k=Math.max(.15,Math.min(.7,(box.clientWidth-34)/(pw*PX)*.6));
@@ -561,7 +561,7 @@ $('#cApply').onclick=async()=>{
  }catch(e){console.error(e);toast('Could not apply — try again')}
  finally{cBusy=false;b.disabled=false}};
 /* ---------- UI wiring ---------- */
-document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>mut(()=>{S.mode=b.dataset.m;[S.rows,S.cols]=DEF[S.mode];S.sel=-1}));
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>mut(()=>{S.mode=b.dataset.m;S.sel=-1}));
 const sel=(id,f)=>$(id).onchange=e=>mut(()=>f(e.target));
 for(let i=1;i<=20;i++)$('#rows').add(new Option(i+' Row',i));
 for(let i=1;i<=8;i++)$('#cols').add(new Option(i+' Col',i));

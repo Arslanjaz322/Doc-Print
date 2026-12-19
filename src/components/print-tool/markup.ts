@@ -67,8 +67,8 @@ export const TOOL_MARKUP = `
     <label>Width (in) <input type="number" id="ppW" min="0.4" max="6" step="0.05"></label>
     <label>Height (in) <input type="number" id="ppH" min="0.4" max="8" step="0.05"></label>
    </div>
-   <div class="bt"><button id="ppPass" type="button">Passport 1.2 × 1.5 in</button></div>
-   <div class="sc">Every photo is the same fixed size (default passport 1.2 × 1.5 in). Use Rows / Columns and Intervals above to fit more or fewer photos on the page.</div>
+   <div class="bt"><button id="ppPass" type="button">Passport 1.2 × 1.5 in</button><button id="ppFit12" type="button">12 photos on 4×6 landscape</button></div>
+   <div class="sc">Every photo is the same size (default passport 1.2 × 1.5 in). If your rows × columns do not fit the page, all photos shrink equally to fit, keeping the same shape. Use Rows / Columns and Intervals above to fit more or fewer photos on the page.</div>
   </section>
   <section class="sec">
    <h2>Pages</h2>

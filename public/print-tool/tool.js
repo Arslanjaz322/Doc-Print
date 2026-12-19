@@ -30,7 +30,10 @@ const nextEmpty=i=>{for(let j=i+1;j<count();j++)if(!S.slots[j])return j;for(let 
 function geom(pw,ph){
  if(S.mode==='photoprint'){
   /* fixed passport-size boxes (default 1.2 x 1.5 in), grid centred on the page */
-  const g=S.gap,w=Math.max(10,+S.ppW||30.48),h=Math.max(10,+S.ppH||38.1),c=Math.max(1,S.cols),r=Math.max(1,S.rows),o=[],m=S.margin===''?null:+S.margin;
+  const g=S.gap,c=Math.max(1,S.cols),r=Math.max(1,S.rows),o=[],m=S.margin===''?null:+S.margin;
+  let w=Math.max(10,+S.ppW||30.48),h=Math.max(10,+S.ppH||38.1);
+  /* too many for the page at the chosen size: shrink every photo equally (same shape) so all rows x columns fit */
+  {const em=m!=null?m:3,k=Math.min(1,(pw-2*em-(c-1)*g)/(c*w),(ph-2*em-(r-1)*g)/(r*h));if(k<1&&k>0){w*=k;h*=k}}
   const x0=(pw-(c*w+(c-1)*g))/2,y0=m!=null?m:Math.max(0,Math.min(10,(ph-(r*h+(r-1)*g))/2));
   for(let y=0;y<r;y++)for(let x=0;x<c;x++)o.push({x:x0+x*(w+g),y:y0+y*(h+g),w,h});
   return o}
@@ -571,6 +574,7 @@ document.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{if(S.align!==b.
 sel('#scPh',t=>{S.photoCol=t.checked;if(t.checked&&S.scR===2)S.scR=.2;else if(!t.checked&&S.scR===.2)S.scR=2});
 sel('#phW',t=>S.phW=Math.max(10,Math.min(150,+t.value||39)));sel('#phH',t=>S.phH=Math.max(10,Math.min(200,+t.value||47)));
 sel('#ppW',t=>S.ppW=Math.max(10,Math.min(150,(+t.value||1.2)*25.4)));sel('#ppH',t=>S.ppH=Math.max(10,Math.min(200,(+t.value||1.5)*25.4)));
+$('#ppFit12').onclick=()=>mut(()=>{S.paper='4x6';S.orient='l';S.rows=3;S.cols=4;S.gap=2;S.margin='';S.sel=-1});
 $('#ppPass').onclick=()=>mut(()=>{S.ppW=30.48;S.ppH=38.1});
 $('#scReset').onclick=()=>mut(()=>{S.align='c';S.scL=S.scB=.2;S.scR=S.photoCol?.2:2;S.scT=1});
 $('#gray').onclick=()=>mut(()=>S.filter=S.filter==='gray'?'none':'gray');

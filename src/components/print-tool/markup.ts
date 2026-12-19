@@ -52,11 +52,13 @@ export const TOOL_MARKUP = `
     <label>Top <input type="number" id="scT" min="0" max="6" step="0.05"></label>
     <label>Bottom <input type="number" id="scB" min="0" max="6" step="0.05"></label>
    </div>
-   <h3>Photo column</h3>
-   <label class="c"><input type="checkbox" id="scPh"> Add photo column (after the cards)</label>
+   <h3>Photo (passport 1.2 × 1.5 in)</h3>
+   <label class="c"><input type="checkbox" id="scPh"> Add photo boxes (after the cards, every row)</label>
    <div class="mg" id="scPhSize">
+    <label>Photos per row <select id="phN"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
     <label>Photo width (mm) <input type="number" id="phW" min="10" max="150" step="0.5"></label>
     <label>Photo height (mm) <input type="number" id="phH" min="10" max="200" step="0.5"></label>
+    <label>&nbsp;<button id="phPass" type="button">Passport 1.2 × 1.5 in</button></label>
    </div>
    <div class="sc">Choose Rows / Columns above. Cards keep the CNIC shape (up to 3.37 × 2.13 in) and shrink automatically to fit the rows, columns, photo column and margins. Each row holds the cards plus one photo box, vertically centred.</div>
    <div class="bt"><button id="scReset">Reset margins</button></div>

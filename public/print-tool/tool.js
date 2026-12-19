@@ -4,7 +4,7 @@ if(window.__printToolReady)return;window.__printToolReady=true;
 const $=s=>document.querySelector(s),PX=3.7795;
 const PAPER={'4x6':[101.6,152.4],'5x7':[127,177.8],A4:[210,297],Letter:[215.9,279.4],Legal:[215.9,355.6]};
 const DEF={cnic:[5,2],photo:[1,1],setcnic:[5,2]};
-let S={mode:'cnic',rows:5,cols:2,gap:4,outline:true,rotate:true,filter:'none',name:false,paper:'A4',cw:200,ch:200,quality:'Plain',pq:'High',margin:'',align:'c',scL:.2,scR:.2,scT:1,scB:.2,photoCol:true,phW:39,phH:47,bless:false,books:{cnic:{pages:[[]],pg:0},photo:{pages:[[]],pg:0},setcnic:{pages:[[]],pg:0}},orient:'p',colour:'colour',sel:-1};
+let S={mode:'cnic',rows:5,cols:2,gap:4,outline:true,rotate:true,filter:'none',name:false,paper:'A4',cw:200,ch:200,quality:'Plain',pq:'High',margin:'',align:'c',scL:.2,scR:.2,scT:1,scB:.2,photoCol:true,phW:30.48,phH:38.1,phN:1,bless:false,books:{cnic:{pages:[[]],pg:0},photo:{pages:[[]],pg:0},setcnic:{pages:[[]],pg:0}},orient:'p',colour:'colour',sel:-1};
 let U=[],R=[],clip=null,lastUp=null,tgt=0,RC=new Map(),Z=1;const PR={mode:'cur',txt:''};
 const MN={cnic:'CNIC A4',photo:'A4',setcnic:'Set CNIC'},BLS=()=>S.bless&&S.mode!=='setcnic';
 Object.defineProperty(S,'pages',{get(){return S.books[S.mode].pages},set(v){S.books[S.mode].pages=v}});
@@ -30,17 +30,17 @@ const nextEmpty=i=>{for(let j=i+1;j<count();j++)if(!S.slots[j])return j;for(let 
 function geom(pw,ph){
  if(S.mode==='setcnic'){
   const I=25.4,W0=85.6,H0=54,g=S.gap,L=S.scL*I,R=S.scR*I,T=S.scT*I,B=S.scB*I,c=Math.max(1,S.cols),r=Math.max(1,S.rows);
-  const pc=!!S.photoCol,pW=pc?Math.max(10,+S.phW||39):0,pH=pc?Math.max(10,+S.phH||47):0;
+  const pc=!!S.photoCol,pn=pc?Math.max(1,Math.min(4,+S.phN||1)):0,pW=pc?Math.max(10,+S.phW||30.48):0,pH=pc?Math.max(10,+S.phH||38.1):0,pX=pn*(g+pW);
   /* every row = [card × c] + [photo box]; row height is the taller of card and photo, both centred in it */
-  const aw=pw-L-R-(c-1)*g-(pc?g+pW:0),ah=ph-T-B-(r-1)*g;
+  const aw=pw-L-R-(c-1)*g-pX,ah=ph-T-B-(r-1)*g;
   let w=Math.min(W0,aw/c,ah/r*W0/H0),h=w*H0/W0,o=[];
   if(pc&&pH>ah/r+.01)w=0;
   S._fit=[c,r];S._sz=w>=10?[w,h]:null;
   if(!(w>=10))return o;
-  const rh=Math.max(h,pH),tw=c*w+(c-1)*g+(pc?g+pW:0),x0=S.align==='l'?L:S.align==='r'?pw-R-tw:L+(pw-L-R-tw)/2;
+  const rh=Math.max(h,pH),tw=c*w+(c-1)*g+pX,x0=S.align==='l'?L:S.align==='r'?pw-R-tw:L+(pw-L-R-tw)/2;
   for(let y=0;y<r;y++){const ry=T+y*(rh+g);
    for(let x=0;x<c;x++)o.push({x:x0+x*(w+g),y:ry+(rh-h)/2,w,h});
-   if(pc)o.push({x:x0+c*(w+g),y:ry+(rh-pH)/2,w:pW,h:pH,ph:true})}
+   for(let k=0;k<pn;k++)o.push({x:x0+c*(w+g)+k*(pW+g),y:ry+(rh-pH)/2,w:pW,h:pH,ph:true})}
   return o}
  const cn=S.mode==='cnic',g=S.gap,m=S.margin===''?null:+S.margin,out=[];
  const BL=S.bless;
@@ -77,7 +77,7 @@ function sheet(ed,sl=S.slots){
    d.append(im);
    if(S.name){const p=document.createElement('div');p.className='cap';p.textContent=s.name;d.append(p)}
    if(ed)d.insertAdjacentHTML('beforeend',`<div class="tb"><button data-a="crop">Crop</button><button data-a="auto">Auto</button><button data-a="del">✕</button></div><button class="dl-btn${c.w<45?' compact':''}" data-a="dl" title="Download enhanced image" aria-label="Download enhanced image"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>${c.w<45?'':'<span>Download</span>'}</button>`);
-  }else if(c.w<50)d.innerHTML='<div class="up"><button data-a="pick" style="font-size:3mm;padding:1mm 2.5mm;border-width:.3mm;border-radius:1mm">+ Upload</button></div>';else d.innerHTML='<div class="up"><div class="cf" data-a="pick"><span>Choose file</span>No file chosen</div><button data-a="pick">Upload a file</button></div>';
+  }else if(c.w<50)d.innerHTML='<div class="up"><button data-a="pick" style="font-size:3mm;padding:1mm 2.5mm;border-width:.3mm;border-radius:1mm">'+(c.ph?'+ Add photo':'+ Upload')+'</button></div>';else d.innerHTML='<div class="up"><div class="cf" data-a="pick"><span>Choose file</span>No file chosen</div><button data-a="pick">Upload a file</button></div>';
   sh.append(d)});
  return sh}
 const fit=(wrap,pw,box,ph)=>{let k=Math.max(.15,Math.min(.7,(box.clientWidth-34)/(pw*PX)*.6));
@@ -92,8 +92,8 @@ function render(){
  
  {const sc=S.mode==='setcnic';$('#scPanel').hidden=!sc;$('#rRows').hidden=$('#rCols').hidden=false;$('#rFill').hidden=false;$('#bless').disabled=sc;
   document.querySelectorAll('[data-al]').forEach(b=>b.classList.toggle('on',b.dataset.al===S.align));
-  ['scL','scR','scT','scB'].forEach(k=>$('#'+k).value=S[k]);$('#scPh').checked=S.photoCol;$('#phW').value=S.phW;$('#phH').value=S.phH;$('#scPhSize').hidden=!S.photoCol}
- {let t=count()+' photos per page';if(S.mode==='setcnic'){const z=S._sz;t=!z?'No room for these rows/columns — reduce margins, rows or columns':`${count()} photos per page (${S.cols}${S.photoCol?' + photo':''} × ${S.rows}) · card ${(z[0]/25.4).toFixed(2)} × ${(z[1]/25.4).toFixed(2)} in`+(S.photoCol?` · photo ${(+S.phW).toFixed(1)} × ${(+S.phH).toFixed(1)} mm`:'')}$('#ppp').textContent=t}
+  ['scL','scR','scT','scB'].forEach(k=>$('#'+k).value=S[k]);$('#scPh').checked=S.photoCol;$('#phW').value=S.phW;$('#phH').value=S.phH;$('#phN').value=S.phN;$('#scPhSize').hidden=!S.photoCol}
+ {let t=count()+' photos per page';if(S.mode==='setcnic'){const z=S._sz;t=!z?'No room for these rows/columns — reduce margins, rows or columns':`${count()} photos per page (${S.cols}${S.photoCol?' + '+S.phN+' photo':''} × ${S.rows}) · card ${(z[0]/25.4).toFixed(2)} × ${(z[1]/25.4).toFixed(2)} in`+(S.photoCol?` · ${S.phN} photo${S.phN>1?'s':''} ${(+S.phW/25.4).toFixed(2)} × ${(+S.phH/25.4).toFixed(2)} in`:'')}$('#ppp').textContent=t}
  $('#undo').disabled=!U.length;$('#redo').disabled=!R.length;
  $('#paper').value=$('#paper2').value=S.paper;$('#bless').checked=S.bless;$('#mar').disabled=S.bless||S.mode==='setcnic';$('#qual').value=S.quality;$('#pq').value=S.pq;$('#mar').value=S.margin;{const[pw,ph]=dims(),g0=geom(pw,ph),c0=g0[0],L=g0[g0.length-1],over=c0&&(c0.x<0||c0.y<0||L.x+L.w>pw+.01||L.y+L.h>ph+.01);$('#sizeinfo').innerHTML=`Page ${pw.toFixed(1)} × ${ph.toFixed(1)} mm · box ${c0?c0.w.toFixed(1)+' × '+c0.h.toFixed(1)+' mm':''}`+(over?'<br><b style="color:#d33">Boxes do not fit — reduce rows/columns or interval.</b>':'')}$('#oth').hidden=S.paper!=='Other';$('#cw').value=S.cw;$('#ch').value=S.ch;
  $('#orient').value=$('#orient2').value=S.orient;$('#colour').value=S.colour;$('#pgl').textContent=`${S.pg+1} / ${S.pages.length}`;$('#zl').textContent=Math.round(Z*100)+'%';$('#pvT').textContent='Print preview — '+MN[S.mode];
@@ -391,7 +391,8 @@ async function enhance(c,say=()=>{}){
  await sharpC(o,Math.min(doc?.48:.34,(doc?.26:.18)+.05*s),Math.min(1.5,.56+.15*s));
  return o}
 
-async function downloadSlot(s){
+let dlSeq=0;
+async function downloadSlot(s,i){
  if(!s)return toast('Upload a photo first');
  try{
   const im=await loadImg(s.src),c=newC(im.naturalWidth,im.naturalHeight),x=c.getContext('2d');
@@ -401,10 +402,11 @@ async function downloadSlot(s){
   const best=S.pq==='Best Photo',blob=await new Promise(r=>c.toBlob(r,best?'image/png':'image/jpeg',best?undefined:.95));
   if(!blob)throw Error('blob');
   const base=(s.name||'enhanced-image').replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9_-]+/g,'_')||'enhanced-image';
-  const ext=best?'png':'jpg',u=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=u;a.download=`${base}_enhanced.${ext}`;document.body.append(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(u),30000);
-  toast(`Downloaded ${base}_enhanced.${ext}`)
+  /* unique name per box (page + box number) so the browser never treats it as a repeat of the first download */
+  const ext=best?'png':'jpg',fn=`${base}_p${S.pg+1}_box${i+1}_${++dlSeq}_enhanced.${ext}`,u=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=u;a.download=fn;a.style.display='none';document.body.append(a);a.click();
+  setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},60000);
+  toast(`Downloaded ${fn}`)
  }catch(e){console.error(e);toast('Could not download enhanced image')}}
 
 async function addFiles(fs,idx){
@@ -561,8 +563,9 @@ sel('#cw',t=>S.cw=Math.max(50,+t.value||200));sel('#ch',t=>S.ch=Math.max(50,+t.v
 document.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{if(S.align!==b.dataset.al)mut(()=>S.align=b.dataset.al)});
 ['scL','scR','scT','scB'].forEach(k=>sel('#'+k,t=>S[k]=t.value===''&&(k==='scT'||k==='scR')?(k==='scT'?1:S.photoCol?.2:2):Math.max(0,Math.min(6,+t.value||0))));
 sel('#scPh',t=>{S.photoCol=t.checked;if(t.checked&&S.scR===2)S.scR=.2;else if(!t.checked&&S.scR===.2)S.scR=2});
-sel('#phW',t=>S.phW=Math.max(10,Math.min(150,+t.value||39)));sel('#phH',t=>S.phH=Math.max(10,Math.min(200,+t.value||47)));
-$('#scReset').onclick=()=>mut(()=>{S.align='c';S.scL=S.scB=.2;S.scR=S.photoCol?.2:2;S.scT=1});
+sel('#phW',t=>S.phW=Math.max(10,Math.min(150,+t.value||30.48)));sel('#phH',t=>S.phH=Math.max(10,Math.min(200,+t.value||38.1)));sel('#phN',t=>S.phN=Math.max(1,Math.min(4,+t.value||1)));
+$('#phPass').onclick=()=>mut(()=>{S.phW=30.48;S.phH=38.1});
+$('#scReset').onclick=()=>mut(()=>{S.align='c';S.scL=S.scB=.2;S.scR=S.photoCol?.2:2;S.scT=1;S.phW=30.48;S.phH=38.1;S.phN=1});
 $('#gray').onclick=()=>mut(()=>S.filter=S.filter==='gray'?'none':'gray');
 $('#sepia').onclick=()=>mut(()=>S.filter=S.filter==='sepia'?'none':'sepia');
 $('#reset').onclick=()=>mut(()=>{[S.rows,S.cols]=DEF[S.mode];Object.assign(S,{gap:4,outline:true,rotate:true,filter:'none',name:false})});
@@ -600,7 +603,7 @@ $('#zo').onclick=()=>zm(Z-.15);$('#zi').onclick=()=>zm(Z+.15);$('#zl').onclick=(
 $('#stage').addEventListener('click',e=>{
  const cell=e.target.closest('.cell');if(!cell)return;const i=+cell.dataset.i,a=e.target.closest('[data-a]')?.dataset.a;
  if(a==='pick'){tgt=i;$('#fi').click();return}
- if(a==='dl'){const s=S.slots[i];if(s)downloadSlot(s);return}
+ if(a==='dl'){e.preventDefault();e.stopPropagation();const s=S.slots[i];if(s)downloadSlot(s,i);return}
  if(a==='crop'){S.sel=i;return openCrop(i)}
  if(a==='auto'){const s=S.slots[i];fullC(s.orig).then(async c=>{const r=autoCrop(c);if(!r)return toast('Could not detect edges — use Crop');const n=await mk(s.orig,c,r,s.name);mut(()=>S.slots[i]=n)});return}
  if(a==='del'){mut(()=>{if(S.slots[i]===lastUp)lastUp=null;S.slots[i]=null});return}
